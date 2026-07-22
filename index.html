@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>지자체 신청목록 자동 판정</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;700;900&family=Noto+Sans+KR:wght@400;500;700&family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy: #16233f;
+    --navy-deep: #0e1729;
+    --paper: #f6f2e7;
+    --paper-line: #e2d9c3;
+    --gold: #b5892c;
+    --gold-bright: #cf9f3f;
+    --ink: #23262b;
+    --seal-red: #9c2b2b;
+    --seal-red-deep: #7c1f1f;
+    --approve-bg: #eef2ea;
+    --reject-bg: #f7ebe9;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background: var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.015) 0px, rgba(0,0,0,0.015) 1px, transparent 1px, transparent 3px);
+    color: var(--ink);
+    font-family: "Noto Sans KR", sans-serif;
+    padding: 0 0 60px;
+  }
+
+  /* ---------- Header ---------- */
+  .letterhead{
+    background: var(--navy);
+    background-image: linear-gradient(160deg, var(--navy) 0%, var(--navy-deep) 100%);
+    color: var(--paper);
+    padding: 38px 24px 30px;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 6px solid var(--gold);
+  }
+  .letterhead::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image: repeating-linear-gradient(90deg, rgba(197,159,63,0.06) 0px, rgba(197,159,63,0.06) 1px, transparent 1px, transparent 64px);
+    pointer-events:none;
+  }
+  .letterhead-inner{
+    max-width: 980px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+  .eyebrow{
+    font-size: 12.5px;
+    letter-spacing: 0.32em;
+    color: var(--gold-bright);
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  h1{
+    font-family: "Nanum Myeongjo", "Noto Serif KR", serif;
+    font-weight: 800;
+    font-size: clamp(26px, 4vw, 38px);
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle{
+    font-size: 14px;
+    color: #c9d2e4;
+    font-weight: 400;
+    line-height: 1.7;
+  }
+  .rule-note{
+    margin-top: 18px;
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    font-size: 12.5px;
+    color: #e7dcb8;
+    border: 1px solid rgba(207,159,63,0.4);
+    padding: 8px 14px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.03);
+  }
+  .rule-note b{ color: var(--gold-bright); font-weight: 700; }
+
+  /* ---------- Summary ---------- */
+  .summary-wrap{
+    max-width: 980px;
+    margin: -22px auto 0;
+    padding: 0 24px;
+    position: relative;
+    z-index: 2;
+  }
+  .summary{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .card{
+    background: #fffdf8;
+    border: 1px solid var(--paper-line);
+    border-top: 3px solid var(--navy);
+    padding: 20px 18px;
+    box-shadow: 0 10px 24px rgba(22,35,63,0.08);
+    position: relative;
+  }
+  .card .label{
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: #6b6555;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .card .value{
+    font-family: "Nanum Myeongjo", serif;
+    font-weight: 800;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--navy);
+  }
+  .card .unit{
+    font-size: 14px;
+    font-weight: 500;
+    color: #837c68;
+    margin-left: 4px;
+  }
+  .card.approve .value{ color: #2f5233; }
+  .card.reject .value{ color: var(--seal-red-deep); }
+  .card .sub{
+    margin-top: 8px;
+    font-size: 12px;
+    color: #8a8471;
+  }
+
+  /* ---------- Table section ---------- */
+  .table-wrap{
+    max-width: 980px;
+    margin: 30px auto 0;
+    padding: 0 24px;
+  }
+  .table-title{
+    display:flex;
+    align-items:baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    border-bottom: 2px solid var(--navy);
+    padding-bottom: 8px;
+  }
+  .table-title h2{
+    font-family: "Noto Serif KR", serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 0;
+  }
+  .table-title span{
+    font-size: 12px;
+    color: #8a8471;
+  }
+
+  table{
+    width: 100%;
+    border-collapse: collapse;
+    background: #fffdf8;
+    box-shadow: 0 6px 20px rgba(22,35,63,0.06);
+  }
+  thead th{
+    background: var(--navy);
+    color: var(--paper);
+    font-weight: 500;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    padding: 13px 14px;
+    text-align: right;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  thead th:first-child{ text-align: left; }
+  thead th:last-child{ text-align: center; border-right:none; }
+
+  tbody td{
+    padding: 12px 14px;
+    text-align: right;
+    font-size: 14px;
+    border-bottom: 1px solid var(--paper-line);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  tbody td:first-child{
+    text-align: left;
+    font-family: "Noto Serif KR", serif;
+    font-weight: 500;
+    color: var(--navy);
+  }
+  tbody tr:nth-child(even){ background: rgba(181,137,44,0.035); }
+  tbody tr:hover{ background: rgba(181,137,44,0.09); }
+  tbody tr.row-reject{ background: var(--reject-bg); }
+  tbody tr.row-reject:nth-child(even){ background: #f5e6e4; }
+  tbody tr.row-approve{  }
+
+  .limit-cell{ color: #6b6555; }
+  .over{ color: var(--seal-red-deep); font-weight: 700; }
+
+  td.judge-cell{
+    text-align:center;
+    padding: 8px 10px;
+  }
+
+  /* ---------- Seal stamp ---------- */
+  .seal{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width: 68px;
+    height: 68px;
+    border-radius: 6px;
+    font-family: "Nanum Myeongjo", serif;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.06em;
+    position: relative;
+    transform: scale(1.5) rotate(-8deg);
+    opacity: 0;
+    animation: stampIn 0.42s cubic-bezier(.2,.9,.3,1.2) forwards;
+  }
+  @keyframes stampIn{
+    0%{ opacity:0; transform: scale(2.2) rotate(-14deg); }
+    55%{ opacity:1; }
+    100%{ opacity:1; transform: scale(1) rotate(-8deg); }
+  }
+  .seal.approve{
+    border: 2.5px solid var(--seal-red);
+    color: var(--seal-red);
+    box-shadow: inset 0 0 0 2.5px rgba(156,43,43,0.15);
+  }
+  .seal.approve::after{
+    content:"";
+    position:absolute; inset:5px;
+    border: 1px solid var(--seal-red);
+    border-radius: 3px;
+    opacity: 0.55;
+  }
+  .seal.reject{
+    border: 2.5px solid #5b5b58;
+    color: #5b5b58;
+    transform: scale(1.5) rotate(6deg);
+  }
+  .seal.reject::before, .seal.reject::after{
+    content:"";
+    position:absolute;
+    width: 78%;
+    height: 2px;
+    background: #5b5b58;
+    top: 50%; left: 50%;
+    opacity: 0.75;
+  }
+  .seal.reject::before{ transform: translate(-50%,-50%) rotate(30deg); }
+  .seal.reject::after{ transform: translate(-50%,-50%) rotate(-30deg); }
+
+  @media (prefers-reduced-motion: reduce){
+    .seal{ animation: none; opacity: 1; transform: scale(1) rotate(-8deg); }
+    .seal.reject{ transform: scale(1) rotate(6deg); }
+  }
+
+  .status-line{
+    max-width: 980px;
+    margin: 14px auto 0;
+    padding: 0 24px;
+    font-size: 12px;
+    color: #8a8471;
+  }
+
+  @media (max-width: 640px){
+    .summary{ grid-template-columns: 1fr; }
+    table{ font-size: 12px; }
+    thead th, tbody td{ padding: 9px 8px; }
+    .seal{ width: 52px; height: 52px; font-size: 12px; }
+    .table-wrap, .summary-wrap{ padding: 0 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="letterhead">
+  <div class="letterhead-inner">
+    <div class="eyebrow">지방재정 신청 심사 시스템</div>
+    <h1>지자체별 신청목록 자동 판정</h1>
+    <p class="subtitle">신청목록.json 기반 · 인구수 대비 한도액 초과 여부 자동 심사 결과</p>
+    <div class="rule-note">판정 기준 &nbsp;<b>한도액 = 인구수 × 10</b> &nbsp;·&nbsp; 신청액이 한도액을 초과하면 <b>반려</b></div>
+  </div>
+</header>
+
+<div class="summary-wrap">
+  <div class="summary">
+    <div class="card approve">
+      <div class="label">승인 건수</div>
+      <div class="value" id="approveCount">–</div>
+      <div class="sub" id="approveSub">&nbsp;</div>
+    </div>
+    <div class="card reject">
+      <div class="label">반려 건수</div>
+      <div class="value" id="rejectCount">–</div>
+      <div class="sub" id="rejectSub">&nbsp;</div>
+    </div>
+    <div class="card">
+      <div class="label">승인 신청액 합계</div>
+      <div class="value" id="approveSum">–<span class="unit">원</span></div>
+      <div class="sub" id="approveSumSub">&nbsp;</div>
+    </div>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <div class="table-title">
+    <h2>지자체별 심사 결과</h2>
+    <span id="rowCountLabel">총 0건</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>지자체명</th>
+        <th>인구수</th>
+        <th>신청액</th>
+        <th>한도액</th>
+        <th>판정</th>
+      </tr>
+    </thead>
+    <tbody id="tbody">
+      <tr><td colspan="5" style="text-align:center; padding:24px; color:#8a8471;">불러오는 중…</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="status-line" id="statusLine">&nbsp;</div>
+
+<script>
+// 신청목록.json 을 불러오지 못하는 환경(파일을 직접 여는 경우 등)을 대비한 예비 데이터
+const FALLBACK_DATA = [
+  {"지자체명": "가람군", "인구수": 30000, "신청액": 250000},
+  {"지자체명": "나봄시", "인구수": 45000, "신청액": 500000},
+  {"지자체명": "다솔구", "인구수": 80000, "신청액": 600000},
+  {"지자체명": "라윤시", "인구수": 60000, "신청액": 700000},
+  {"지자체명": "마을군", "인구수": 25000, "신청액": 200000},
+  {"지자체명": "바람시", "인구수": 100000, "신청액": 950000},
+  {"지자체명": "사계구", "인구수": 55000, "신청액": 600000},
+  {"지자체명": "아현시", "인구수": 70000, "신청액": 650000},
+  {"지자체명": "자연군", "인구수": 40000, "신청액": 380000},
+  {"지자체명": "차돌시", "인구수": 90000, "신청액": 880000}
+];
+
+const fmt = (n) => n.toLocaleString('ko-KR');
+
+function render(data){
+  const LIMIT_RATE = 10;
+  const rows = data.map(d => {
+    const limit = d.인구수 * LIMIT_RATE;
+    const approved = d.신청액 <= limit;
+    return { ...d, 한도액: limit, 판정: approved ? '승인' : '반려' };
+  });
+
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = rows.map(r => `
+    <tr class="${r.판정 === '승인' ? 'row-approve' : 'row-reject'}">
+      <td>${r.지자체명}</td>
+      <td>${fmt(r.인구수)}</td>
+      <td class="${r.신청액 > r.한도액 ? 'over' : ''}">${fmt(r.신청액)}</td>
+      <td class="limit-cell">${fmt(r.한도액)}</td>
+      <td class="judge-cell">
+        <span class="seal ${r.판정 === '승인' ? 'approve' : 'reject'}">${r.판정}</span>
+      </td>
+    </tr>
+  `).join('');
+
+  document.getElementById('rowCountLabel').textContent = `총 ${rows.length}건`;
+
+  const approveRows = rows.filter(r => r.판정 === '승인');
+  const rejectRows = rows.filter(r => r.판정 === '반려');
+  const approveSum = approveRows.reduce((s, r) => s + r.신청액, 0);
+
+  document.getElementById('approveCount').innerHTML = `${approveRows.length}<span class="unit">건</span>`;
+  document.getElementById('rejectCount').innerHTML = `${rejectRows.length}<span class="unit">건</span>`;
+  document.getElementById('approveSum').innerHTML = `${fmt(approveSum)}<span class="unit">원</span>`;
+
+  document.getElementById('approveSub').textContent = `전체 ${rows.length}건 중`;
+  document.getElementById('rejectSub').textContent = `전체 ${rows.length}건 중`;
+  document.getElementById('approveSumSub').textContent = `승인된 ${approveRows.length}건 기준`;
+}
+
+async function load(){
+  const statusLine = document.getElementById('statusLine');
+  try{
+    const res = await fetch('신청목록.json');
+    if(!res.ok) throw new Error('fetch failed');
+    const data = await res.json();
+    render(data);
+    statusLine.textContent = '신청목록.json 파일을 불러와 표시했습니다.';
+  }catch(err){
+    render(FALLBACK_DATA);
+    statusLine.textContent = '신청목록.json을 직접 불러올 수 없어 내장된 데이터로 표시했습니다.';
+  }
+}
+
+load();
+</script>
+
+</body>
+</html>
